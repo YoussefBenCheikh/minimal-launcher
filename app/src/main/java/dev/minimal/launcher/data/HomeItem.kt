@@ -21,6 +21,8 @@ data class HomeItem(
     val packageName: String? = null,
     val className: String? = null,
     val widgetId: Int = -1,
+    /** Look of a built-in widget, e.g. a clock style name. Null means the default. */
+    val style: String? = null,
 ) {
     fun overlaps(other: HomeItem): Boolean =
         col < other.col + other.spanX && other.col < col + spanX &&
@@ -36,6 +38,7 @@ data class HomeItem(
         packageName?.let { put("pkg", it) }
         className?.let { put("cls", it) }
         put("widgetId", widgetId)
+        style?.let { put("style", it) }
     }
 
     companion object {
@@ -49,6 +52,7 @@ data class HomeItem(
             packageName = o.optString("pkg").ifEmpty { null },
             className = o.optString("cls").ifEmpty { null },
             widgetId = o.optInt("widgetId", -1),
+            style = o.optString("style").ifEmpty { null },
         )
 
         fun listToJson(items: List<HomeItem>): String =

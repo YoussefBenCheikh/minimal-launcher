@@ -1,7 +1,6 @@
 package dev.minimal.launcher.ui
 
 import android.Manifest
-import android.app.AlarmManager
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
@@ -34,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import dev.minimal.launcher.data.PrayerTimes
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDateTime
@@ -42,7 +40,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 val Dim = Color(0xFFAAAAAA)
-private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** The current time, updated at the start of every minute. [refresh] forces an update (e.g. on resume). */
 @Composable
@@ -56,43 +53,6 @@ fun rememberNow(refresh: Int): State<LocalDateTime> {
         }
     }
     return now
-}
-
-/** Clock with the next alarm and next prayer underneath. */
-@Composable
-fun ClockWidget(now: LocalDateTime, location: Pair<Double, Double>?) {
-    val context = LocalContext.current
-    val alarm = remember(now) { nextAlarm(context, now) }
-    val prayer = remember(now, location) {
-        location?.let { (lat, lng) -> PrayerTimes.next(now, lat, lng) }
-    }
-    val alarmLine = alarm?.let { "Alarm $it" }
-    val prayerLine = prayer?.let { "${it.name} ${it.time.format(HM)}" } ?: "Set location for prayer times"
-
-    BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp)) {
-        // Alarm and prayer each get their own line, unless the widget is only one row tall.
-        val roomy = maxHeight >= 100.dp
-        val lines = if (roomy) listOfNotNull(alarmLine, prayerLine)
-        else listOf(listOfNotNull(alarmLine, prayerLine).joinToString("  ·  "))
-        // The time grows with the widget: limited by width (5 characters) and by the height left over.
-        val reserved = 20f * lines.size + 8f
-        val timeSize = with(LocalDensity.current) {
-            minOf(maxWidth.value / 3.0f, (maxHeight.value - reserved) * 0.75f).coerceIn(24f, 160f).dp.toSp()
-        }
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(now.format(HM), fontSize = timeSize, fontWeight = FontWeight.Thin, color = Color.White, maxLines = 1)
-            for (line in lines) {
-                Text(
-                    line, fontSize = 13.sp, color = Dim, textAlign = TextAlign.Center,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
 }
 
 /** Today's date and, if calendar access is allowed, the next event. */
@@ -126,17 +86,6 @@ fun DateWidget(now: LocalDateTime) {
             fontSize = 13.sp, color = Dim, maxLines = 3, overflow = TextOverflow.Ellipsis,
         )
     }
-    }
-}
-
-private fun nextAlarm(context: Context, now: LocalDateTime): String? {
-    val trigger = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
-        ?: return null
-    val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(trigger), ZoneId.systemDefault())
-    return when (t.toLocalDate()) {
-        now.toLocalDate() -> t.format(HM)
-        now.toLocalDate().plusDays(1) -> t.format(HM)
-        else -> t.format(DateTimeFormatter.ofPattern("EEE HH:mm"))
     }
 }
 

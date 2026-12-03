@@ -3,6 +3,9 @@ package dev.minimal.launcher.ui
 import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +18,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -236,6 +242,64 @@ fun SettingsSheet(
             ChoiceRow("Screen time in the search bar", if (screenTimeOn) "On" else "Allow usage access", onUsageAccess)
             GroupLabel("System")
             ChoiceRow("Default home app", "Choose which launcher Android uses", onDefaultLauncher)
+        }
+    }
+}
+
+/**
+ * Pick how a clock looks. Each style is shown live, at the clock's own size and shape,
+ * so what you tap is what you get.
+ */
+@Composable
+fun ClockStyleSheet(
+    current: ClockStyle,
+    now: java.time.LocalDateTime,
+    location: Pair<Double, Double>?,
+    widthDp: Float,
+    heightDp: Float,
+    onPick: (ClockStyle) -> Unit,
+    onClose: () -> Unit,
+) {
+    BackHandler(onBack = onClose)
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()
+            .padding(horizontal = 20.dp),
+    ) {
+        SheetTitle("Clock style", onClose)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Two previews per row for a narrow clock (2 cells wide), shrunk a little if need be.
+            val columns = if (widthDp <= maxWidth.value * 0.6f) 2 else 1
+            LazyVerticalGrid(
+                GridCells.Fixed(columns),
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                gridItems(ClockStyle.entries) { style ->
+                    val selected = style == current
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(
+                            if (selected) "${style.label}  ·  current" else style.label,
+                            color = if (selected) Color.White else Dim, fontSize = 14.sp,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                        )
+                        androidx.compose.foundation.layout.Box(
+                            Modifier
+                                .widthIn(max = widthDp.dp)
+                                .fillMaxWidth()
+                                .aspectRatio(widthDp / heightDp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Tile)
+                                .then(
+                                    if (selected) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(22.dp))
+                                    else Modifier,
+                                )
+                                .clickable { onPick(style) },
+                        ) {
+                            ClockWidget(now, location, style)
+                        }
+                    }
+                }
+            }
         }
     }
 }

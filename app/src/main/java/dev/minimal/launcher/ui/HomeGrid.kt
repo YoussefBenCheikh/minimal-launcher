@@ -97,6 +97,8 @@ fun HomeGrid(
     onResize: (HomeItem, Int, Int) -> Unit,
     limitsOf: (HomeItem) -> SpanLimits?,
     onOpen: (HomeItem) -> Unit,
+    /** A tap on an item in edit mode (the clock opens its style picker). */
+    onEditTap: (HomeItem) -> Unit = {},
     onCellSize: (CellSize) -> Unit,
     refresh: Int = 0,
     iconStyle: String = "original",
@@ -275,7 +277,7 @@ fun HomeGrid(
                         ItemType.CLOCK -> Box(
                             Modifier.fillMaxSize().clip(TileShape).background(Tile)
                                 .then(if (editMode) Modifier else open),
-                        ) { ClockWidget(now, location) }
+                        ) { ClockWidget(now, location, ClockStyle.of(item.style)) }
                         ItemType.DATE -> Box(
                             Modifier.fillMaxSize().clip(TileShape).background(Tile)
                                 .then(if (editMode) Modifier else open),
@@ -301,12 +303,24 @@ fun HomeGrid(
 
                     if (editMode) {
                         // Swallows touches in edit mode, so widgets don't react while you move them.
+                        // A plain tap (no drag) is passed on, e.g. to open the clock's style picker.
                         Box(
                             Modifier
                                 .fillMaxSize()
                                 .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        down.consume()
+                                        var tap = true
+                                        while (true) {
+                                            val ev = awaitPointerEvent()
+                                            val ch = ev.changes.firstOrNull { it.id == down.id }
+                                            // The item's own handler consumes once it becomes a drag.
+                                            if (ch == null || ch.isConsumed) tap = false
+                                            ev.changes.forEach { it.consume() }
+                                            if (ch == null || !ch.pressed) break
+                                        }
+                                        if (tap) onEditTap(current)
                                     }
                                 },
                         )

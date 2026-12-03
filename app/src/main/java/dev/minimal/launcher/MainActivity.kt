@@ -86,6 +86,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.minimal.launcher.ui.AppDrawer
 import dev.minimal.launcher.ui.CellSize
+import dev.minimal.launcher.ui.ClockStyle
+import dev.minimal.launcher.ui.ClockStyleSheet
 import dev.minimal.launcher.ui.HomeGrid
 import dev.minimal.launcher.ui.SettingsSheet
 import dev.minimal.launcher.ui.SpanLimits
@@ -114,6 +116,8 @@ class MainActivity : ComponentActivity() {
     private var searchAll by mutableStateOf(false) // true: opened from the search bar
     private var pickerOpen by mutableStateOf(false)
     private var settingsOpen by mutableStateOf(false)
+    /** The clock whose style picker is open. */
+    private var styleItemId by mutableStateOf<String?>(null)
     private var location by mutableStateOf<Pair<Double, Double>?>(null)
     private var placeName by mutableStateOf<String?>(null)
     private var swipeLeft by mutableStateOf<String?>(null)
@@ -262,6 +266,7 @@ class MainActivity : ComponentActivity() {
                     onResize = ::resizeItem,
                     limitsOf = ::limitsOf,
                     onOpen = ::openItem,
+                    onEditTap = { if (it.type == ItemType.CLOCK) styleItemId = it.id },
                     onCellSize = { cellSize = it },
                     refresh = refreshTick,
                     iconStyle = iconStyle,
@@ -296,6 +301,24 @@ class MainActivity : ComponentActivity() {
                     spanOf = ::spanOf,
                     onPick = { pickerOpen = false; addWidget(it) },
                     onClose = { pickerOpen = false },
+                )
+            }
+
+            items.firstOrNull { it.id == styleItemId }?.let { item ->
+                val cell = cellSize
+                ClockStyleSheet(
+                    current = ClockStyle.of(item.style),
+                    now = now,
+                    location = location,
+                    // The tile's real size: its cells, less the 6dp padding on each side.
+                    widthDp = cell?.let { it.widthDp * item.spanX - 12f } ?: 340f,
+                    heightDp = cell?.let { it.heightDp * item.spanY - 12f } ?: 160f,
+                    onPick = { style ->
+                        replace(item.copy(style = style.name))
+                        save()
+                        styleItemId = null
+                    },
+                    onClose = { styleItemId = null },
                 )
             }
 
