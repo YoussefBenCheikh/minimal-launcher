@@ -19,7 +19,7 @@ import kotlin.math.sin
 
 /** Thin line icons for Open-Meteo weather codes, drawn to match the clock's thin type. */
 @Composable
-fun WeatherIcon(code: Int, isDay: Boolean, modifier: Modifier = Modifier, color: Color = Color.White) {
+fun WeatherIcon(code: Int, isDay: Boolean, modifier: Modifier = Modifier, color: Color = Ink) {
     Canvas(modifier) {
         val stroke = Stroke(width = size.minDimension * 0.06f, cap = StrokeCap.Round)
         val s = size.minDimension

@@ -44,10 +44,20 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("web_suggestions", true)
         set(v) = sp.edit().putBoolean("web_suggestions", v).apply()
 
-    /** "original", "mono", or an icon pack's package name. */
+    /** An icon look id ("original", "mono", "tinted"…) or an icon pack's package name. */
     var iconStyle: String
         get() = sp.getString("icon_style", "original")!!
         set(v) = sp.edit().putString("icon_style", v).apply()
+
+    /** An [IconShape] id. */
+    var iconShape: String
+        get() = sp.getString("icon_shape", "system")!!
+        set(v) = sp.edit().putString("icon_shape", v).apply()
+
+    /** A launcher theme id, e.g. "midnight". */
+    var theme: String
+        get() = sp.getString("theme", "midnight")!!
+        set(v) = sp.edit().putString("theme", v).apply()
 
     /** The town name for [location], e.g. "Paris". */
     var placeName: String?

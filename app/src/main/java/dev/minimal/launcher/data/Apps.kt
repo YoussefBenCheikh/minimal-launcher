@@ -39,16 +39,21 @@ class Apps(private val context: Context) {
             }
             .sortedBy { it.sortKey }
 
-    /** "original", "mono", or an icon pack's package name. */
-    var iconStyle: String = "original"
+    /** An [IconLook] id, or an icon pack's package name. */
+    var iconStyle: String = STYLE_ORIGINAL
         set(value) {
             field = value
             iconCache.clear()
-            pack = if (value != STYLE_ORIGINAL && value != STYLE_MONO) {
-                runCatching { IconPack(context, value) }.getOrNull()
-            } else null
+            pack = if (IconLook.of(value) == null) runCatching { IconPack(context, value) }.getOrNull() else null
         }
     private var pack: IconPack? = null
+
+    var iconShape: IconShape = IconShape.SYSTEM
+        set(value) { field = value; iconCache.clear() }
+
+    /** Theme colours for the tiles and glyphs. */
+    var iconColors = IconColors(0xE61C1C1C.toInt(), 0xFFF2F2F2.toInt(), 0xFFF2F2F2.toInt(), 0xFF000000.toInt())
+        set(value) { if (value != field) { field = value; iconCache.clear() } }
 
     fun icon(packageName: String, className: String): Bitmap? {
         val key = "$packageName/$className"
@@ -56,46 +61,22 @@ class Apps(private val context: Context) {
         val cn = ComponentName(packageName, className)
         return runCatching {
             val original = context.packageManager.getActivityIcon(cn)
-            when {
-                iconStyle == STYLE_MONO -> monochrome(original)
-                pack != null -> pack!!.icon(cn, SIZE) ?: pack!!.themed(original, SIZE, packageName)
-                    ?: original.toBitmap(SIZE, SIZE)
-                else -> original.toBitmap(SIZE, SIZE)
+            val pack = pack
+            if (pack != null) {
+                pack.icon(cn, SIZE) ?: pack.themed(original, SIZE, packageName) ?: original.toBitmap(SIZE, SIZE)
+            } else {
+                IconArt.draw(original, IconLook.of(iconStyle) ?: IconLook.ORIGINAL, iconShape, iconColors, SIZE)
             }
         }.getOrNull()?.also { iconCache[key] = it }
     }
 
-    /**
-     * A white glyph on a dark rounded tile, from the app's own monochrome layer (the one Android uses
-     * for themed icons). Apps without one get a greyscale version of their icon on the same tile.
-     */
-    private fun monochrome(icon: android.graphics.drawable.Drawable): Bitmap {
-        val original = icon.mutate()
-        val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(out)
-        val tile = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xE61C1C1C.toInt() }
-        val r = SIZE * 0.3f
-        canvas.drawRoundRect(0f, 0f, SIZE.toFloat(), SIZE.toFloat(), r, r, tile)
-
-        val mono = if (android.os.Build.VERSION.SDK_INT >= 33) {
-            (original as? android.graphics.drawable.AdaptiveIconDrawable)?.monochrome
-        } else null
-        if (mono != null) {
-            // Adaptive icon layers are 1.5x the visible area; draw so the visible middle fills the tile.
-            val pad = SIZE / 4
-            mono.setBounds(-pad, -pad, SIZE + pad, SIZE + pad)
-            mono.setTint(0xFFF2F2F2.toInt())
-            mono.draw(canvas)
-        } else {
-            val inset = (SIZE * 0.2f).toInt()
-            original.setBounds(inset, inset, SIZE - inset, SIZE - inset)
-            original.colorFilter = android.graphics.ColorMatrixColorFilter(
-                android.graphics.ColorMatrix().apply { setSaturation(0f) },
-            )
-            original.draw(canvas)
-            original.colorFilter = null
-        }
-        return out
+    /** One app's icon drawn in a given look and shape, for previews. Not cached. */
+    fun preview(key: String, style: String, shape: IconShape): Bitmap? {
+        val (pkg, cls) = key.split("/", limit = 2).takeIf { it.size == 2 } ?: return null
+        return runCatching {
+            val original = context.packageManager.getActivityIcon(ComponentName(pkg, cls))
+            IconArt.draw(original, IconLook.of(style) ?: IconLook.ORIGINAL, shape, iconColors, SIZE)
+        }.getOrNull()
     }
 
     fun clearIconCache() = iconCache.clear()

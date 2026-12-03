@@ -2,7 +2,12 @@ package dev.minimal.launcher.ui
 
 import android.appwidget.AppWidgetProviderInfo
 import androidx.activity.compose.BackHandler
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import dev.minimal.launcher.data.IconLook
+import dev.minimal.launcher.data.IconShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
@@ -56,7 +61,7 @@ private fun SheetTitle(title: String, onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light)
+        Text(title, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Light)
         Text(
             "Close", color = Dim, fontSize = 16.sp,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(8.dp),
@@ -71,11 +76,11 @@ private fun ChoiceRow(title: String, subtitle: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Tile)
+            .background(Card)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(title, color = Color.White, fontSize = 16.sp)
+        Text(title, color = Ink, fontSize = 16.sp)
         Text(subtitle, color = Dim, fontSize = 13.sp)
     }
 }
@@ -102,7 +107,7 @@ fun WidgetPicker(
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().background(Paper).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
         SheetTitle("Add a widget", onClose)
@@ -157,6 +162,12 @@ fun SettingsSheet(
     iconPacks: List<dev.minimal.launcher.data.IconPackInfo>,
     onSetIconStyle: (String) -> Unit,
     onGetIconPacks: () -> Unit,
+    themeId: String,
+    onSetTheme: (String) -> Unit,
+    iconShape: IconShape,
+    onSetIconShape: (IconShape) -> Unit,
+    /** A few home-screen icons drawn in an icon style and shape, for the choosers. */
+    iconPreview: (String, IconShape) -> List<Bitmap>,
     onClose: () -> Unit,
 ) {
     var choosing by remember { mutableStateOf<String?>(null) } // "left" / "right" / "weather"
@@ -165,18 +176,57 @@ fun SettingsSheet(
     fun name(key: String?) = key?.let { byKey[it]?.label } ?: "Nothing"
 
     Column(
-        Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().background(Paper).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
+        if (choosing == "theme") {
+            SheetTitle("Theme") { choosing = null }
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(Themes.all, key = { it.id }) { t ->
+                    ThemeRow(t, selected = t.id == themeId) { onSetTheme(t.id) }
+                }
+            }
+            return@Column
+        }
         if (choosing == "icons") {
             SheetTitle("Icons") { choosing = null }
             LazyColumn(Modifier.fillMaxSize()) {
-                item { ChoiceRow("Original", "Each app's own icon" + if (iconStyle == "original") "  ✓" else "") { onSetIconStyle("original"); choosing = null } }
-                item { ChoiceRow("Monochrome", "White line icons on dark tiles" + if (iconStyle == "mono") "  ✓" else "") { onSetIconStyle("mono"); choosing = null } }
+                items(IconLook.entries, key = { it.id }) { look ->
+                    PreviewRow(
+                        look.label, look.blurb, iconStyle == look.id,
+                        remember(look, iconShape, themeId) { iconPreview(look.id, iconShape) },
+                    ) { onSetIconStyle(look.id) }
+                }
+                if (iconPacks.isNotEmpty()) item { GroupLabel("Icon packs") }
                 items(iconPacks, key = { it.packageName }) { p ->
-                    ChoiceRow(p.label, "Icon pack" + if (iconStyle == p.packageName) "  ✓" else "") { onSetIconStyle(p.packageName); choosing = null }
+                    ChoiceRow(p.label, "Icon pack" + if (iconStyle == p.packageName) "  ✓" else "") { onSetIconStyle(p.packageName) }
                 }
                 item { ChoiceRow("Get icon packs…", "Opens the Play Store", onGetIconPacks) }
+            }
+            return@Column
+        }
+        if (choosing == "shape") {
+            SheetTitle("Icon shape") { choosing = null }
+            val look = IconLook.of(iconStyle)
+            LazyColumn(Modifier.fillMaxSize()) {
+                if (look == null) item {
+                    Text(
+                        "Icon packs draw their own shapes. Shapes apply to the built-in icon styles.",
+                        color = Dim, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                items(IconShape.entries, key = { it.id }) { shape ->
+                    val hint = when {
+                        shape == IconShape.SYSTEM -> "The phone's own shape"
+                        shape == IconShape.NONE && look?.glyph == true -> "Just the glyph"
+                        shape == IconShape.NONE -> "Same as the phone's own shape for this style"
+                        else -> ""
+                    }
+                    PreviewRow(
+                        shape.label, hint, iconShape == shape,
+                        remember(shape, iconStyle, themeId) { iconPreview(look?.id ?: "original", shape) },
+                    ) { onSetIconShape(shape) }
+                }
             }
             return@Column
         }
@@ -204,14 +254,13 @@ fun SettingsSheet(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             GroupLabel("Look")
             ChoiceRow("Wallpaper", "Pick a photo or one of the phone's wallpapers", onWallpaper)
+            ChoiceRow("Theme", Themes.of(themeId).name) { choosing = "theme" }
             ChoiceRow(
                 "Icons",
-                when (iconStyle) {
-                    "original" -> "Original"
-                    "mono" -> "Monochrome"
-                    else -> iconPacks.firstOrNull { it.packageName == iconStyle }?.label ?: "Icon pack"
-                },
+                IconLook.of(iconStyle)?.label
+                    ?: iconPacks.firstOrNull { it.packageName == iconStyle }?.label ?: "Icon pack",
             ) { choosing = "icons" }
+            ChoiceRow("Icon shape", iconShape.label) { choosing = "shape" }
             ChoiceRow(
                 "Daily Bing wallpaper · tap to change",
                 when (wallpaperMode) {
@@ -262,7 +311,7 @@ fun ClockStyleSheet(
 ) {
     BackHandler(onBack = onClose)
     Column(
-        Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().background(Paper).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
         SheetTitle("Clock style", onClose)
@@ -279,7 +328,7 @@ fun ClockStyleSheet(
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(
                             if (selected) "${style.label}  ·  current" else style.label,
-                            color = if (selected) Color.White else Dim, fontSize = 14.sp,
+                            color = if (selected) Accent else Dim, fontSize = 14.sp,
                             modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
                         )
                         androidx.compose.foundation.layout.Box(
@@ -288,9 +337,9 @@ fun ClockStyleSheet(
                                 .fillMaxWidth()
                                 .aspectRatio(widthDp / heightDp)
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(Tile)
+                                .background(Card)
                                 .then(
-                                    if (selected) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(22.dp))
+                                    if (selected) Modifier.border(1.5.dp, Accent, RoundedCornerShape(22.dp))
                                     else Modifier,
                                 )
                                 .clickable { onPick(style) },
@@ -300,6 +349,70 @@ fun ClockStyleSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+/** A choice with a strip of sample icons showing what it looks like. */
+@Composable
+private fun PreviewRow(title: String, subtitle: String, selected: Boolean, icons: List<Bitmap>, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Card)
+            .then(if (selected) Modifier.border(1.5.dp, Accent, RoundedCornerShape(14.dp)) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(if (selected) "$title  ✓" else title, color = if (selected) Accent else Ink, fontSize = 16.sp)
+        if (subtitle.isNotEmpty()) Text(subtitle, color = Dim, fontSize = 13.sp)
+        if (icons.isNotEmpty()) {
+            // A lighter strip stands in for the wallpaper, so the tiles' shape shows.
+            Row(
+                Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Dim.copy(alpha = 0.35f)).padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                for (b in icons) {
+                    androidx.compose.foundation.Image(
+                        b.asImageBitmap(), null, Modifier.size(44.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A theme, shown as its name over its own tile colours with swatches of its palette. */
+@Composable
+private fun ThemeRow(t: LauncherTheme, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(t.paper)
+            .border(
+                if (selected) 2.dp else 1.dp,
+                if (selected) t.accent else t.dim.copy(alpha = 0.3f),
+                RoundedCornerShape(14.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(if (selected) "${t.name}  ✓" else t.name, color = t.ink, fontSize = 16.sp)
+            Text("Text, details and accent", color = t.dim, fontSize = 13.sp)
+        }
+        for (c in listOf(t.tile.copy(alpha = 1f), t.ink, t.dim, t.accent)) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(start = 6.dp).size(22.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(c)
+                    .border(1.dp, t.dim.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape),
+            )
         }
     }
 }

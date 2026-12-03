@@ -45,7 +45,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 internal val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-private val Soft = Color(0xFFCCCCCC)
 
 /** How a clock widget looks. Saved by name on the home item, so names must not change. */
 enum class ClockStyle(val label: String, val blurb: String) {
@@ -131,7 +130,7 @@ private fun Digital(now: LocalDateTime, lines: List<String>, w: Dp, h: Dp, weigh
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(now.format(HM), fontSize = size, fontWeight = weight, color = Color.White, maxLines = 1, softWrap = false)
+        Text(now.format(HM), fontSize = size, fontWeight = weight, color = Ink, maxLines = 1, softWrap = false)
         InfoLines(lines, TextAlign.Center)
     }
 }
@@ -178,7 +177,7 @@ private fun tight(size: TextUnit, weight: FontWeight) = TextStyle(
 private fun Stacked(now: LocalDateTime, w: Dp, h: Dp) {
     val size = fit(listOf("00", "00"), tight(100.sp, FontWeight.Bold), w, h, 140f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("%02d".format(now.hour), style = tight(size, FontWeight.Bold), color = Color.White)
+        Text("%02d".format(now.hour), style = tight(size, FontWeight.Bold), color = Ink)
         Text("%02d".format(now.minute), style = tight(size, FontWeight.Bold), color = Dim)
     }
 }
@@ -189,14 +188,16 @@ private fun Words(now: LocalDateTime, w: Dp, h: Dp) {
     // "twenty-seven" is about the longest minute; "eleven" sits on its own line.
     val size = fit(listOf("eleven", "twenty-seven"), tight(100.sp, FontWeight.Medium), w, h, 48f)
     Column {
-        Text(hour, style = tight(size, FontWeight.Medium), color = Color.White, maxLines = 1, softWrap = false)
-        Text(minutes, style = tight(size, FontWeight.Light), color = Soft, maxLines = 1, softWrap = false)
+        Text(hour, style = tight(size, FontWeight.Medium), color = Ink, maxLines = 1, softWrap = false)
+        Text(minutes, style = tight(size, FontWeight.Light), color = Ink.copy(alpha = 0.8f), maxLines = 1, softWrap = false)
     }
 }
 
 @Composable
 private fun Analog(now: LocalDateTime, d: Dp, numbers: Boolean = false) {
     val measurer = rememberTextMeasurer()
+    val ink = Ink
+    val dim = Dim
     Canvas(Modifier.size(d.coerceAtLeast(24.dp))) {
         val r = size.minDimension / 2f
         val c = center
@@ -204,32 +205,32 @@ private fun Analog(now: LocalDateTime, d: Dp, numbers: Boolean = false) {
             val a = Math.toRadians(deg.toDouble())
             return Offset(c.x + (sin(a) * len).toFloat(), c.y - (cos(a) * len).toFloat())
         }
-        drawCircle(Color.White.copy(alpha = 0.06f), r)
+        drawCircle(ink.copy(alpha = 0.06f), r)
         if (numbers) {
             // 1 to 12 in a ring, with a dot for every minute between them.
-            val numStyle = TextStyle(color = Color.White, fontSize = (r * 0.2f).toSp(), fontWeight = FontWeight.Light)
+            val numStyle = TextStyle(color = ink, fontSize = (r * 0.2f).toSp(), fontWeight = FontWeight.Light)
             for (i in 1..12) {
                 val text = measurer.measure(i.toString(), numStyle)
                 val p = at(i * 30f, r * 0.74f)
                 drawText(text, topLeft = Offset(p.x - text.size.width / 2f, p.y - text.size.height / 2f))
             }
             for (m in 0 until 60) {
-                if (m % 5 != 0) drawCircle(Dim, r * 0.012f, at(m * 6f, r * 0.93f))
+                if (m % 5 != 0) drawCircle(dim, r * 0.012f, at(m * 6f, r * 0.93f))
             }
         } else {
             for (i in 0 until 12) {
                 val major = i % 3 == 0
                 drawLine(
-                    if (major) Color.White else Dim,
+                    if (major) ink else dim,
                     at(i * 30f, r * (if (major) 0.80f else 0.86f)), at(i * 30f, r * 0.94f),
                     strokeWidth = r * (if (major) 0.035f else 0.02f), cap = StrokeCap.Round,
                 )
             }
         }
         val hourDeg = (now.hour % 12 + now.minute / 60f) * 30f
-        drawLine(Color.White, c, at(hourDeg, r * 0.5f), strokeWidth = r * 0.07f, cap = StrokeCap.Round)
-        drawLine(Color.White, c, at(now.minute * 6f, r * 0.76f), strokeWidth = r * 0.04f, cap = StrokeCap.Round)
-        drawCircle(Color.White, r * 0.06f, c)
+        drawLine(ink, c, at(hourDeg, r * 0.5f), strokeWidth = r * 0.07f, cap = StrokeCap.Round)
+        drawLine(ink, c, at(now.minute * 6f, r * 0.76f), strokeWidth = r * 0.04f, cap = StrokeCap.Round)
+        drawCircle(ink, r * 0.06f, c)
     }
 }
 

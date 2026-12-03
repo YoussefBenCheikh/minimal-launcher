@@ -86,6 +86,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.minimal.launcher.ui.AppDrawer
 import dev.minimal.launcher.ui.CellSize
+import dev.minimal.launcher.ui.LauncherTheme
+import dev.minimal.launcher.ui.LocalTheme
+import dev.minimal.launcher.ui.Themes
+import dev.minimal.launcher.data.IconColors
+import dev.minimal.launcher.data.IconShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
+import dev.minimal.launcher.ui.Ink
+import dev.minimal.launcher.ui.Dim
 import dev.minimal.launcher.ui.ClockStyle
 import dev.minimal.launcher.ui.ClockStyleSheet
 import dev.minimal.launcher.ui.HomeGrid
@@ -125,6 +136,8 @@ class MainActivity : ComponentActivity() {
     private var weatherApp by mutableStateOf<String?>(null)
     private var webSuggestions by mutableStateOf(true)
     private var iconStyle by mutableStateOf("original")
+    private var iconShape by mutableStateOf(IconShape.SYSTEM)
+    private var themeId by mutableStateOf("midnight")
     private var wallpaperMode by mutableStateOf(DailyWallpaper.Mode.OFF)
     private var wallpaperTitle by mutableStateOf<String?>(null)
     private var screenToday by mutableStateOf<ScreenTimeToday?>(null)
@@ -176,6 +189,10 @@ class MainActivity : ComponentActivity() {
         weatherApp = prefs.weatherApp
         iconStyle = prefs.iconStyle
         apps.iconStyle = iconStyle
+        iconShape = IconShape.of(prefs.iconShape)
+        apps.iconShape = iconShape
+        themeId = prefs.theme
+        apps.iconColors = iconColorsOf(Themes.of(themeId))
         appList = apps.load()
         items.addAll(prefs.loadLayout() ?: defaultLayout())
         dropMissing()
@@ -184,8 +201,19 @@ class MainActivity : ComponentActivity() {
         getSystemService(LauncherApps::class.java).registerCallback(appsChanged)
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Tile)) {
-                LauncherUi()
+            val theme = Themes.of(themeId)
+            // Dark status-bar icons only over a light theme's own sheets; the wallpaper keeps light ones.
+            val sheetOpen = settingsOpen || pickerOpen || drawerOpen || styleItemId != null
+            LaunchedEffect(theme, sheetOpen) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = theme.light && sheetOpen
+                    isAppearanceLightNavigationBars = theme.light && sheetOpen
+                }
+            }
+            CompositionLocalProvider(LocalTheme provides theme) {
+                MaterialTheme(colorScheme = darkColorScheme(background = theme.paper, surface = theme.tile)) {
+                    LauncherUi()
+                }
             }
         }
     }
@@ -240,7 +268,7 @@ class MainActivity : ComponentActivity() {
         // Home is the root: Back never leaves it.
         BackHandler(enabled = true) { if (editMode) editMode = false }
 
-        Box(Modifier.fillMaxSize().background(Color(0x26000000))) { // light dim over the wallpaper
+        Box(Modifier.fillMaxSize().background(LocalTheme.current.scrim)) { // light tint over the wallpaper
             Column(
                 Modifier
                     .fillMaxSize()
@@ -269,7 +297,8 @@ class MainActivity : ComponentActivity() {
                     onEditTap = { if (it.type == ItemType.CLOCK) styleItemId = it.id },
                     onCellSize = { cellSize = it },
                     refresh = refreshTick,
-                    iconStyle = iconStyle,
+                    // Any change of look, shape or theme redraws the icons.
+                    iconStyle = "$iconStyle|${iconShape.id}|$themeId",
                     weatherForce = weatherForce,
                     placeName = placeName,
                     modifier = Modifier.weight(1f).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
@@ -351,6 +380,22 @@ class MainActivity : ComponentActivity() {
                         iconStyle = style
                         prefs.iconStyle = style
                     },
+                    themeId = themeId,
+                    onSetTheme = { id ->
+                        themeId = id
+                        prefs.theme = id
+                        apps.iconColors = iconColorsOf(Themes.of(id))
+                    },
+                    iconShape = iconShape,
+                    onSetIconShape = { shape ->
+                        iconShape = shape
+                        apps.iconShape = shape
+                        prefs.iconShape = shape.id
+                    },
+                    iconPreview = { style, shape ->
+                        items.filter { it.type == ItemType.APP }.take(5)
+                            .mapNotNull { apps.preview("${it.packageName}/${it.className}", style, shape) }
+                    },
                     onGetIconPacks = {
                         runCatching {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=icon%20pack&c=apps")))
@@ -397,11 +442,11 @@ class MainActivity : ComponentActivity() {
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Search", color = Color(0xFFAAAAAA), fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text("Search", color = Dim, fontSize = 15.sp, modifier = Modifier.weight(1f))
             if (today != null && today.totalMs >= 60_000) {
                 Text(
                     "${ScreenTime.format(today.totalMs)} today",
-                    color = Color(0xFF888888), fontSize = 13.sp,
+                    color = Dim, fontSize = 13.sp,
                 )
             }
         }
@@ -466,10 +511,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Pill(text: String, onClick: () -> Unit) {
         Text(
-            text, color = Color.White, fontSize = 15.sp,
+            text, color = Ink, fontSize = 15.sp,
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(Color(0xFF333333))
+                .background(Tile)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
@@ -535,6 +580,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun save() = prefs.saveLayout(items.toList())
+
+    private fun iconColorsOf(t: LauncherTheme) = IconColors(
+        tile = t.tile.copy(alpha = 0.92f).toArgb(),
+        ink = t.ink.toArgb(),
+        accent = t.accent.toArgb(),
+        paper = t.paper.toArgb(),
+    )
 
     /** Layouts saved before the weather widget existed get it once, in the free space by the date. */
     private fun addWeatherOnce() {

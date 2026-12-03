@@ -71,7 +71,6 @@ import dev.minimal.launcher.widgets.WidgetHost
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
 
-val Tile = Color(0xB3141414)
 private val TileShape = RoundedCornerShape(22.dp)
 
 /** Pixel size of one grid cell, reported up so new widgets can be given a fitting size. */

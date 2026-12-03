@@ -176,7 +176,7 @@ fun AppDrawer(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xEB000000))
+            .background(Paper.copy(alpha = 0.92f))
             .statusBarsPadding()
             .imePadding()
             .padding(horizontal = 24.dp),
@@ -198,8 +198,8 @@ fun AppDrawer(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = TextStyle(color = Ink, fontSize = 16.sp),
+                cursorBrush = SolidColor(Ink),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { first?.let(onOpen) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -298,7 +298,7 @@ private fun LetterSlider(
             letters.forEachIndexed { i, letter ->
                 Text(
                     letter,
-                    color = if (i == active) Color.White else Dim,
+                    color = if (i == active) Accent else Dim,
                     fontSize = letterSize,
                     lineHeight = letterSize,
                     fontWeight = if (i == active) FontWeight.Bold else FontWeight.Normal,
@@ -314,11 +314,11 @@ private fun LetterSlider(
                     .offset { IntOffset(-(bubblePx / 2 + 26.dp.toPx()).roundToInt(), (fingerY - bubblePx / 2).roundToInt()) }
                     .requiredSize(bubble)
                     .clip(CircleShape)
-                    .background(Color(0xFF262626)),
+                    .background(Tile),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    letters[active], color = Color.White, fontSize = 30.sp,
+                    letters[active], color = Ink, fontSize = 30.sp,
                     fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
                 )
             }
@@ -343,7 +343,7 @@ private fun ResultRow(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (highlighted) Color(0x22FFFFFF) else Color.Transparent)
+                .background(if (highlighted) Ink.copy(alpha = 0.13f) else Color.Transparent)
                 .combinedClickable(
                     onClick = { onOpen(result) },
                     onLongClick = if (app != null) ({ menu = true }) else null,
@@ -352,7 +352,7 @@ private fun ResultRow(
         ) {
             Text(
                 result.title,
-                color = Color.White,
+                color = Ink,
                 fontSize = if (result is SearchResult.Calc) 26.sp else 20.sp,
                 fontWeight = FontWeight.Light,
                 maxLines = 1,

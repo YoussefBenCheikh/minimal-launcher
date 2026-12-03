@@ -39,7 +39,6 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-val Dim = Color(0xFFAAAAAA)
 
 /** The current time, updated at the start of every minute. [refresh] forces an update (e.g. on resume). */
 @Composable
@@ -69,7 +68,7 @@ fun DateWidget(now: LocalDateTime) {
         if (small) {
             Text(
                 now.format(DateTimeFormatter.ofPattern("EEE d MMM")),
-                fontSize = 18.sp, fontWeight = FontWeight.Light, color = Color.White, maxLines = 1,
+                fontSize = 18.sp, fontWeight = FontWeight.Light, color = Ink, maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(event ?: "No events", fontSize = 13.sp, color = Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -78,7 +77,7 @@ fun DateWidget(now: LocalDateTime) {
         Text(now.format(DateTimeFormatter.ofPattern("EEEE")), fontSize = 14.sp, color = Dim)
         Text(
             now.format(DateTimeFormatter.ofPattern("d MMMM")),
-            fontSize = 22.sp, fontWeight = FontWeight.Light, color = Color.White,
+            fontSize = 22.sp, fontWeight = FontWeight.Light, color = Ink,
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -148,7 +147,7 @@ fun WeatherWidget(location: Pair<Double, Double>?, placeName: String?, refresh: 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WeatherIcon(w.code, w.isDay, Modifier.size(24.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("${w.temp}° · feels ${w.feelsLike}°  ${w.condition}", fontSize = 18.sp, fontWeight = FontWeight.Light, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${w.temp}° · feels ${w.feelsLike}°  ${w.condition}", fontSize = 18.sp, fontWeight = FontWeight.Light, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
                     listOfNotNull(placeName, "Rain ${w.rainChance}%", "Wind ${w.windKmh} km/h").joinToString(" · "),
@@ -166,7 +165,7 @@ fun WeatherWidget(location: Pair<Double, Double>?, placeName: String?, refresh: 
                     Text("⌖ $it", fontSize = 12.sp, color = Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${w.temp}°", fontSize = 40.sp, fontWeight = FontWeight.Light, color = Color.White)
+                    Text("${w.temp}°", fontSize = 40.sp, fontWeight = FontWeight.Light, color = Ink)
                     Text(
                         "feels ${w.feelsLike}°", fontSize = 13.sp, color = Dim, maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -174,7 +173,7 @@ fun WeatherWidget(location: Pair<Double, Double>?, placeName: String?, refresh: 
                     )
                     WeatherIcon(w.code, w.isDay, Modifier.size(40.dp))
                 }
-                Text(w.condition, fontSize = 14.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(w.condition, fontSize = 14.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("H ${w.high}°  L ${w.low}°  ·  Rain ${w.rainChance}%", fontSize = 12.sp, color = Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Wind ${w.windKmh} km/h", fontSize = 12.sp, color = Dim)
             }
