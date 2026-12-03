@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +53,7 @@ enum class ClockStyle(val label: String, val blurb: String) {
     BOLD("Bold", "Heavy digital time"),
     STACKED("Stacked", "Hours above minutes"),
     ANALOG("Analog", "Clock face with hands"),
+    ANALOG_NUMBERS("Numbered", "Clock face with 1 to 12"),
     WORDS("Words", "The time written out");
 
     companion object {
@@ -84,6 +86,7 @@ fun ClockWidget(now: LocalDateTime, location: Pair<Double, Double>?, style: Cloc
             ClockStyle.BOLD -> Digital(now, lines, w, h, FontWeight.Bold)
             ClockStyle.STACKED -> Split(wide, info, lines, w, h) { bw, bh -> Stacked(now, bw, bh) }
             ClockStyle.ANALOG -> Split(wide, info, lines, w, h) { bw, bh -> Analog(now, minOf(bw, bh)) }
+            ClockStyle.ANALOG_NUMBERS -> Split(wide, info, lines, w, h) { bw, bh -> Analog(now, minOf(bw, bh), numbers = true) }
             ClockStyle.WORDS -> Split(wide, info, lines, w, h) { bw, bh -> Words(now, bw, bh) }
         }
     }
@@ -192,7 +195,8 @@ private fun Words(now: LocalDateTime, w: Dp, h: Dp) {
 }
 
 @Composable
-private fun Analog(now: LocalDateTime, d: Dp) {
+private fun Analog(now: LocalDateTime, d: Dp, numbers: Boolean = false) {
+    val measurer = rememberTextMeasurer()
     Canvas(Modifier.size(d.coerceAtLeast(24.dp))) {
         val r = size.minDimension / 2f
         val c = center
@@ -201,13 +205,26 @@ private fun Analog(now: LocalDateTime, d: Dp) {
             return Offset(c.x + (sin(a) * len).toFloat(), c.y - (cos(a) * len).toFloat())
         }
         drawCircle(Color.White.copy(alpha = 0.06f), r)
-        for (i in 0 until 12) {
-            val major = i % 3 == 0
-            drawLine(
-                if (major) Color.White else Dim,
-                at(i * 30f, r * (if (major) 0.80f else 0.86f)), at(i * 30f, r * 0.94f),
-                strokeWidth = r * (if (major) 0.035f else 0.02f), cap = StrokeCap.Round,
-            )
+        if (numbers) {
+            // 1 to 12 in a ring, with a dot for every minute between them.
+            val numStyle = TextStyle(color = Color.White, fontSize = (r * 0.2f).toSp(), fontWeight = FontWeight.Light)
+            for (i in 1..12) {
+                val text = measurer.measure(i.toString(), numStyle)
+                val p = at(i * 30f, r * 0.74f)
+                drawText(text, topLeft = Offset(p.x - text.size.width / 2f, p.y - text.size.height / 2f))
+            }
+            for (m in 0 until 60) {
+                if (m % 5 != 0) drawCircle(Dim, r * 0.012f, at(m * 6f, r * 0.93f))
+            }
+        } else {
+            for (i in 0 until 12) {
+                val major = i % 3 == 0
+                drawLine(
+                    if (major) Color.White else Dim,
+                    at(i * 30f, r * (if (major) 0.80f else 0.86f)), at(i * 30f, r * 0.94f),
+                    strokeWidth = r * (if (major) 0.035f else 0.02f), cap = StrokeCap.Round,
+                )
+            }
         }
         val hourDeg = (now.hour % 12 + now.minute / 60f) * 30f
         drawLine(Color.White, c, at(hourDeg, r * 0.5f), strokeWidth = r * 0.07f, cap = StrokeCap.Round)

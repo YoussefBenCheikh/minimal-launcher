@@ -268,7 +268,9 @@ fun HomeGrid(
                             val app = appsByKey["${item.packageName}/${item.className}"]
                             AppIcon(
                                 label = app?.label ?: "?",
-                                icon = remember(item.packageName, item.className, iconStyle) {
+                                // [app] is a new entry whenever the app list reloads (e.g. an app
+                                // updated), so its new icon shows without restarting the launcher.
+                                icon = remember(item.packageName, item.className, iconStyle, app) {
                                     apps.icon(item.packageName ?: "", item.className ?: "")
                                 },
                                 modifier = if (editMode) Modifier else open,
