@@ -2,6 +2,18 @@
 
 A minimalist, dark Android home screen built with Kotlin and Jetpack Compose. It has no ads or trackers and needs no account. Everything it shows is computed on the phone or fetched from free, keyless APIs.
 
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="24%" alt="Home screen">
+  <img src="docs/screenshots/edit-mode.jpg" width="24%" alt="Edit mode">
+  <img src="docs/screenshots/clock-styles.jpg" width="24%" alt="Clock styles">
+  <img src="docs/screenshots/themes.jpg" width="24%" alt="Themes">
+</p>
+<p align="center">
+  <img src="docs/screenshots/drawer.jpg" width="24%" alt="App drawer">
+  <img src="docs/screenshots/search.jpg" width="24%" alt="Universal search">
+  <img src="docs/screenshots/calculator.jpg" width="24%" alt="Calculator in search">
+</p>
+
 ## Features
 
 **Home screen**
@@ -13,8 +25,8 @@ A minimalist, dark Android home screen built with Kotlin and Jetpack Compose. It
 - Optional daily wallpaper (Bing photo of the day), with no background service
 
 **App drawer & search**
-- Text-only, alphabetical drawer that handles accents ("Ölbaum" is filed under O)
-- One search box for apps, app shortcuts, contacts, settings pages, files and the web
+- Swipe up for a text-only, alphabetical drawer with an A–Z scrubber. It handles accents ("Ölbaum" is filed under O)
+- The home search bar is one box for apps, app shortcuts, contacts, settings pages, files and the web
 - Built-in calculator: type `12*(3+4)` and see the answer inline
 
 **Look**
