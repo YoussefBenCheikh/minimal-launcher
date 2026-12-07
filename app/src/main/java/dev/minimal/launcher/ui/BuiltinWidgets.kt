@@ -119,6 +119,18 @@ private fun nextEvent(context: Context): String? {
     }.getOrNull()
 }
 
+/** Small grey weather details, laid out like words: a detail that doesn't fit goes to the next line, never cut. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WeatherFacts(facts: List<String>, maxLines: Int) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        maxLines = maxLines,
+    ) {
+        facts.forEach { Text(it, fontSize = 12.sp, color = Dim, maxLines = 1, softWrap = false) }
+    }
+}
+
 /** Place, temperature, real feel, sky, rain chance and wind. Updates every hour; tap opens the weather app. */
 @Composable
 fun WeatherWidget(location: Pair<Double, Double>?, placeName: String?, refresh: Int, force: Int) {
@@ -147,11 +159,16 @@ fun WeatherWidget(location: Pair<Double, Double>?, placeName: String?, refresh: 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WeatherIcon(w.code, w.isDay, Modifier.size(24.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("${w.temp}° · feels ${w.feelsLike}°  ${w.condition}", fontSize = 18.sp, fontWeight = FontWeight.Light, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${w.temp}°", fontSize = 18.sp, fontWeight = FontWeight.Light, color = Ink)
+                    Text(
+                        "  ${w.condition}", fontSize = 18.sp, fontWeight = FontWeight.Light, color = Ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    listOfNotNull(placeName, "Rain ${w.rainChance}%", "Wind ${w.windKmh} km/h").joinToString(" · "),
-                    fontSize = 12.sp, color = Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                // One line only: details that don't fit are left out whole, never cut mid-word.
+                WeatherFacts(
+                    listOf("Feels ${w.feelsLike}°", "Rain ${w.rainChance}%", "Wind ${w.windKmh} km/h") + listOfNotNull(placeName),
+                    maxLines = 1,
                 )
             }
             location == null -> {
@@ -166,16 +183,16 @@ fun WeatherWidget(location: Pair<Double, Double>?, placeName: String?, refresh: 
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("${w.temp}°", fontSize = 40.sp, fontWeight = FontWeight.Light, color = Ink)
-                    Text(
-                        "feels ${w.feelsLike}°", fontSize = 13.sp, color = Dim, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 6.dp, top = 14.dp),
-                    )
+                    Spacer(Modifier.weight(1f))
                     WeatherIcon(w.code, w.isDay, Modifier.size(40.dp))
                 }
                 Text(w.condition, fontSize = 14.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("H ${w.high}°  L ${w.low}°  ·  Rain ${w.rainChance}%", fontSize = 12.sp, color = Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Wind ${w.windKmh} km/h", fontSize = 12.sp, color = Dim)
+                Spacer(Modifier.height(2.dp))
+                // Each detail stays whole: one that doesn't fit moves to the next line.
+                WeatherFacts(
+                    listOf("Feels ${w.feelsLike}°", "H ${w.high}°  L ${w.low}°", "Rain ${w.rainChance}%", "Wind ${w.windKmh} km/h"),
+                    maxLines = 3,
+                )
             }
         }
     }
