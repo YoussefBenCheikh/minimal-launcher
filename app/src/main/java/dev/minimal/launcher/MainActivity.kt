@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var searcher: Searcher
     private lateinit var screenTime: ScreenTime
     private lateinit var dailyWallpaper: DailyWallpaper
+    private var screenOff: android.content.BroadcastReceiver? = null
 
     // UI state
     private val items = mutableStateListOf<HomeItem>()
@@ -179,6 +180,7 @@ class MainActivity : ComponentActivity() {
         dailyWallpaper = DailyWallpaper(this)
         wallpaperMode = dailyWallpaper.mode
         wallpaperTitle = dailyWallpaper.title
+        screenOff = dailyWallpaper.watchScreenOff(this) // the daily change happens with the screen off
         webSuggestions = prefs.webSuggestions
         widgetHost.onLongPress = { if (!editMode) editMode = true }
 
@@ -239,13 +241,12 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.IO) { placeName(lat, lng) }?.let { placeName = it; prefs.placeName = it }
             }
         }
-        lifecycleScope.launch {
-            if (dailyWallpaper.updateIfDue()) wallpaperTitle = dailyWallpaper.title
-        }
+        wallpaperTitle = dailyWallpaper.title // may have changed while the screen was off
     }
 
     override fun onDestroy() {
         getSystemService(LauncherApps::class.java).unregisterCallback(appsChanged)
+        screenOff?.let { unregisterReceiver(it) }
         super.onDestroy()
     }
 

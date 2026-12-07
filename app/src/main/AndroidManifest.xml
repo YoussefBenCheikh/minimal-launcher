@@ -23,6 +23,7 @@
         tools:ignore="ProtectedPermissions" />
     <!-- Daily Bing wallpaper -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Uninstall from the app drawer -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
